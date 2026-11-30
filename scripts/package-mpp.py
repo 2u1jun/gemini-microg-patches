@@ -13,18 +13,18 @@ version = metadata['version']
 if not re.fullmatch(r'\d+\.\d+\.\d+', version):
     raise SystemExit('Expected a stable semantic version in patches-bundle.json')
 name = f'gemini-microg-patches-{version}.mpp'
-expected_url = f'https://github.com/ryuya0124/gemini-microg-patches/releases/download/v{version}/{name}'
+expected_url = f'https://github.com/2u1jun/gemini-microg-patches/releases/download/v{version}/{name}'
 assert metadata['download_url'] == expected_url
 timestamp = int(datetime.fromisoformat(metadata['created_at']).replace(tzinfo=timezone.utc).timestamp() * 1000)
 attributes = {
     'Manifest-Version': '1.0',
     'Name': 'Gemini microG patches',
-    'Description': 'Gemini login and Secure Folder support with microG',
+    'Description': 'Gemini microG, Work Profile, and latest UI/media patches for Google 17.76+',
     'Version': version,
     'Timestamp': str(timestamp),
-    'Source': 'https://github.com/ryuya0124/gemini-microg-patches',
-    'Author': 'ryuya0124',
-    'Website': 'https://github.com/ryuya0124/gemini-microg-patches',
+    'Source': 'https://github.com/2u1jun/gemini-microg-patches',
+    'Author': '2u1jun (based on ryuya0124 & Johannes7k75)',
+    'Website': 'https://github.com/2u1jun/gemini-microg-patches',
     'Patcher-Version': '1.12.0',
 }
 lines = []

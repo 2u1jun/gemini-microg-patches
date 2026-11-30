@@ -4,6 +4,11 @@
 
 | アプリ | 実行用定義 | 閲覧用記録 |
 | --- | --- | --- |
+| Google 17.76.14.ve.arm64 / 301838050 | [Google_17_76_14.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_76_14.kt) | [JSON](com.google.android.googlequicksearchbox/17.76.14.ve.arm64.json) |
+| Gemini 1.0.1009090390 / 353 | [Gemini_1_0_1009090390.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_1009090390.kt) | [JSON](com.google.android.apps.bard/1.0.1009090390.json) |
+| Google 17.72.17.ve.arm64 / 301830519 | [Google_17_72_17.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_72_17.kt) | [JSON](com.google.android.googlequicksearchbox/17.72.17.ve.arm64.json) |
+| Google 17.70.11.ve.arm64 / 301825702 | [Google_17_70_11.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_70_11.kt) | [JSON](com.google.android.googlequicksearchbox/17.70.11.ve.arm64.json) |
+| Gemini 1.0.995038376 / 347 | [Gemini_1_0_995038376.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_995038376.kt) | [JSON](com.google.android.apps.bard/1.0.995038376.json) |
 | Google 17.54.18.ve.arm64 / 301800642 | [Google_17_54_18.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_54_18.kt) | [JSON](com.google.android.googlequicksearchbox/17.54.18.ve.arm64.json) |
 | Gemini 1.0.958859967 / 332 | [Gemini_1_0_958859967.kt](../../src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_958859967.kt) | [JSON](com.google.android.apps.bard/1.0.958859967.json) |
 

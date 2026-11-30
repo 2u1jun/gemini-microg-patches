@@ -68,14 +68,32 @@ public final class MicrogPermissions {
         }
 
         @Override public Dialog onCreateDialog(Bundle savedInstanceState) {
-            boolean japanese = "ja".equals(Locale.getDefault().getLanguage());
+            String lang = Locale.getDefault().getLanguage();
+            String title;
+            String message;
+            String positive;
+            String negative;
+            if ("ko".equals(lang)) {
+                title = "Gemini 계정 접근 권한";
+                message = "microG를 통해 Google 계정을 사용하기 위해 다음 화면에서 권한을 요청합니다. 시스템에 '연락처' 또는 '알 수 없는 작업'으로 표시될 수 있으나 계정 로그인에 필요한 권한입니다. 나중에 앱 정보에서도 변경할 수 있습니다.";
+                positive = "계속";
+                negative = "나중에";
+            } else if ("ja".equals(lang)) {
+                title = "Geminiのアカウントへのアクセス";
+                message = "microGでGoogleアカウントを使うために、次の画面で権限を確認します。「連絡先」や「不明な操作」と表示される場合がありますが、この設定で求めるのはアカウントへのアクセスです。後で許可する場合は、Androidのアプリ情報から権限を変更できます。";
+                positive = "次へ";
+                negative = "後で";
+            } else {
+                title = "Account access for Gemini";
+                message = "The next screens ask for access to your Google account through microG. Android may call these permissions Contacts and an unknown action. This setup requests account access. You can choose Not now and change permissions later in Android app info.";
+                positive = "Continue";
+                negative = "Not now";
+            }
             return new AlertDialog.Builder(getActivity())
-                    .setTitle(japanese ? "Geminiのアカウントへのアクセス" : "Account access for Gemini")
-                    .setMessage(japanese
-                            ? "microGでGoogleアカウントを使うために、次の画面で権限を確認します。「連絡先」や「不明な操作」と表示される場合がありますが、この設定で求めるのはアカウントへのアクセスです。後で許可する場合は、Androidのアプリ情報から権限を変更できます。"
-                            : "The next screens ask for access to your Google account through microG. Android may call these permissions Contacts and an unknown action. This setup requests account access. You can choose Not now and change permissions later in Android app info.")
-                    .setPositiveButton(japanese ? "次へ" : "Continue", this)
-                    .setNegativeButton(japanese ? "後で" : "Not now", this)
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setPositiveButton(positive, this)
+                    .setNegativeButton(negative, this)
                     .create();
         }
 

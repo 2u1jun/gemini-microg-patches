@@ -23,13 +23,24 @@ val deviceComplianceRedirectPatch = bytecodePatch(
         val featureMethod = mutableClassDefBy(featureClass).methods.single { feature.matches(it) }
         val featureIns = featureMethod.instructions.toList()
         check(featureIns.any { (it as? ReferenceInstruction)?.reference.toString() == feature.anchorStrings[1] })
+        val splitCheck = feature.integers["splitCheckMethod"] == 1
         val gates = featureIns.indices.filter { i ->
-            i > 0 && i+1 < featureIns.size && featureIns[i].opcode == Opcode.MOVE_RESULT &&
-                (featureIns[i-1] as? ReferenceInstruction)?.reference.toString() == "Ljava/lang/Boolean;->booleanValue()Z" &&
-                featureIns[i+1].opcode == Opcode.IF_NEZ &&
-                (featureIns[i] as OneRegisterInstruction).registerA == (featureIns[i+1] as OneRegisterInstruction).registerA
+            if (i <= 0 || featureIns[i].opcode != Opcode.MOVE_RESULT) return@filter false
+            if ((featureIns[i - 1] as? ReferenceInstruction)?.reference.toString() != "Ljava/lang/Boolean;->booleanValue()Z") return@filter false
+            val reg = (featureIns[i] as OneRegisterInstruction).registerA
+            if (splitCheck) {
+                i + 2 < featureIns.size &&
+                    featureIns[i + 1].opcode == Opcode.XOR_INT_LIT8 &&
+                    (featureIns[i + 1] as TwoRegisterInstruction).registerB == reg &&
+                    featureIns[i + 2].opcode == Opcode.IF_NEZ &&
+                    (featureIns[i + 2] as OneRegisterInstruction).registerA == reg
+            } else {
+                i + 1 < featureIns.size &&
+                    featureIns[i + 1].opcode == Opcode.IF_NEZ &&
+                    (featureIns[i + 1] as OneRegisterInstruction).registerA == reg
+            }
         }
-        check(gates.size == feature.expectedMatches)
+        check(gates.size == feature.expectedMatches) { "Expected ${feature.expectedMatches} compliance gate(s), found ${gates.size}" }
         val gate = gates.single()
         val gateRegister = (featureIns[gate] as OneRegisterInstruction).registerA
         check(gateRegister < 16)

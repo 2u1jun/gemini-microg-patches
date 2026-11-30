@@ -7,9 +7,12 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 /**
  * Google アプリ内のハードコードされたパッケージ名をクローン版（.morphe）へ置換するパッチ
@@ -26,11 +29,21 @@ val googleAppCloneFixPatch = bytecodePatch(
     execute {
         val originalPackage = VersionHookRegistry.target(HookId.PACKAGE_CLONE_REDIRECT, packageMetadata).anchorStrings.single()
         val clonedPackage = "com.google.android.googlequicksearchbox.morphe"
+        val originalRobinFileProvider = "com.google.android.apps.search.assistant.surfaces.voice.robin.fileprovider"
+        val clonedRobinFileProvider = "${clonedPackage}_$originalRobinFileProvider"
 
-        val matchingClasses = getAllClassesWithString(originalPackage)
-        println("[GoogleAppCloneFixPatch] Found ${matchingClasses.size} classes referencing '$originalPackage'")
+        val exactReplacements = mapOf(
+            originalPackage to clonedPackage,
+            originalRobinFileProvider to clonedRobinFileProvider
+        )
+
+        val matchingClasses = exactReplacements.keys
+            .flatMap { getAllClassesWithString(it) }
+            .distinctBy { it.type }
+        println("[GoogleAppCloneFixPatch] Found ${matchingClasses.size} classes referencing package/RobinFileProvider strings")
 
         var packageReplacements = 0
+        var providerReplacements = 0
 
         for (classDef in matchingClasses) {
             val mutableClass = mutableClassDefBy(classDef)
@@ -42,17 +55,21 @@ val googleAppCloneFixPatch = bytecodePatch(
                     if (ins.opcode == Opcode.CONST_STRING || ins.opcode == Opcode.CONST_STRING_JUMBO) {
                         val ref = (ins as ReferenceInstruction).reference
                         if (ref is StringReference) {
-                            val str = ref.string
-                            // 完全一致パッケージ名のみ置換（プロセス名は置換せず元のまま保持）
-                            if (str == originalPackage) {
+                            val replacement = exactReplacements[ref.string]
+                            if (replacement != null) {
                                 val reg = (ins as OneRegisterInstruction).registerA
-                                method.replaceInstruction(
-                                    idx,
-                                    """
-                                        const-string v$reg, "$clonedPackage"
-                                    """
-                                )
-                                packageReplacements++
+                                val newRef = ImmutableStringReference(replacement)
+                                val newIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
+                                    BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, reg, newRef)
+                                } else {
+                                    BuilderInstruction21c(Opcode.CONST_STRING, reg, newRef)
+                                }
+                                method.replaceInstruction(idx, newIns)
+                                if (ref.string == originalPackage) {
+                                    packageReplacements++
+                                } else {
+                                    providerReplacements++
+                                }
                             }
                         }
                     }
@@ -60,11 +77,15 @@ val googleAppCloneFixPatch = bytecodePatch(
             }
         }
 
+        check(providerReplacements > 0) {
+            "Expected at least 1 DEX reference to '$originalRobinFileProvider', got 0"
+        }
+
         VersionHookRegistry.logHook(
             HookId.PROCESS_NAME_REDIRECT,
             "Package",
             "SUCCESS",
-            "Replaced $packageReplacements exact package occurrences across ${matchingClasses.size} classes"
+            "Replaced $packageReplacements exact package and $providerReplacements RobinFileProvider occurrences across ${matchingClasses.size} classes"
         )
     }
 }

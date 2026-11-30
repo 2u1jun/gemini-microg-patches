@@ -3,6 +3,8 @@ package app.morphe.patches.google.common
 import app.morphe.patches.google.common.versions.google177011
 import app.morphe.patches.google.common.versions.gemini10995038376
 import app.morphe.patches.google.common.versions.google177217
+import app.morphe.patches.google.common.versions.google177614
+import app.morphe.patches.google.common.versions.gemini101009090390
 import app.morphe.patcher.PackageMetadata
 import app.morphe.patches.google.common.versions.google175418
 import app.morphe.patches.google.common.versions.gemini10958859967
@@ -13,6 +15,10 @@ enum class HookId(val displayName: String) {
     DEVICE_COMPLIANCE_REDIRECT("microG認定画面への転送抑止"),
     WORK_PROFILE_BYPASS("Work Profile 制限バイパス"),
     WORK_PROFILE_ELIGIBILITY("Work Profile 利用資格"),
+    MANAGED_PROFILE_CHECK("Managed Profile 判定回避 (900009)"),
+    UNLOCK_UPDATE_REQUIRED_CHATS("更新必須チャットのロック解除"),
+    GEMINI_MENDEL_FLAGS("Gemini 最新UI/機能フラグ復元 (microG)"),
+    CONVERSATION_HISTORY_FALLBACK("会話履歴 NonPinned フォールバック (microG)"),
     MICROG_RUNTIME_PERMISSIONS("microG 初回権限要求"),
     GMS_CORE_REDIRECT("GMS 接続先リダイレクト"),
     GMS_SIGNATURE_BYPASS("GMS 可用性検証"),
@@ -64,7 +70,10 @@ data class AppVersionProfile(
 
 object VersionHookRegistry {
     // Add a new version file and register it here. Never widen a verified version to .*.
-    val profiles: List<AppVersionProfile> = listOf(google175418, google177011, google177217, gemini10958859967, gemini10995038376)
+    val profiles: List<AppVersionProfile> = listOf(
+        google175418, google177011, google177217, google177614,
+        gemini10958859967, gemini10995038376, gemini101009090390
+    )
 
     init {
         check(profiles.map { it.packageName to it.versionName }.distinct().size == profiles.size)

@@ -1,135 +1,107 @@
 # Gemini microG patches
 
-microGを使い、通常領域とSamsungセキュアフォルダでGeminiを動かすためのMorpheパッチ集です。GoogleアプリとGeminiランチャーを別パッケージとして構築します。
+Morphe patches for running an isolated Gemini + Google app clone (`com.google.android.apps.bard.morphe` / `com.google.android.googlequicksearchbox.morphe`) with **microG**, allowing a completely separate Google account from the system Google app on Android (User 0, Work Profile, and Samsung Secure Folder).
 
-**最新の実機確認:** Google `17.72.17.ve.arm64`、Gemini `1.0.995038376`、パッチ `v0.3.2`。2026-11-12にSM-S948Q／Android17のセキュアフォルダuser150へ既存署名・データを保持して更新し、ユーザーがログイン状態の維持とチャット返答を確認。microGは既存環境を維持。通常領域は新版で未再検証。
+시스템 Google 앱 계정과 분리된 별도 계정을 microG 기반으로 사용하기 위한 Gemini / Google 앱 Morphe 패치 저장소입니다.
 
-## Setup / installation (English)
+> **Latest verified target (`v0.4.0`):** Google `17.76.14.ve.arm64` (`301838050`) + Gemini `1.0.1009090390` (`353`) — live-verified on Android User 0 with microG (login, model picker upsell lock, thinking level selector, Chat/Task toggle, left drawer + Customize/Discover/Connectors/Skills, full conversation history, and generated GIF/video playback & sharing).
 
-**Use v0.3.5 or newer and keep the default patch selection.** This includes compatibility with optional Play Store update blocking, the Android Morphe Manager startup-crash fix and an explanation of the initial account permissions. `Automatic Clone Setup` handles package, permission and provider isolation; official Clone app, Expert mode and custom options are unnecessary for normal patching. Read [Supported setup](docs/setup-en.md) for the input variants. Do not select the three historical account experiments.
+---
 
-Issue #8 reproduction and the verified fix are recorded in [the emulator regression report](docs/testing/issue-8-emulator.md).
+## Add to Morphe Manager / Morphe에 추가
 
-**v0.3.3:** Android版Morphe Managerで生成したGoogleが起動時に落ちる不具合を修正。Manager 2.5.0で旧版・修正版を生成し、Android 12で同じVerifyErrorの再現と解消を確認しました。[検証記録](docs/testing/issue-8-manager-registers.md)。上記の実機チャット確認はv0.3.2の記録です。
+- **One-click Remote Source:** [Add source to Morphe](https://morphe.software/add-source?github=2u1jun/gemini-microg-patches)
+- **Manual Remote URL:** `https://github.com/2u1jun/gemini-microg-patches` (metadata served via root `patches-bundle.json`)
+- **Local `.mpp` Bundle:** Download `gemini-microg-patches-0.4.0.mpp` from [Latest Release](https://github.com/2u1jun/gemini-microg-patches/releases/latest) and import under **Sources → Local**.
 
-**v0.3.4:** 初回のアカウント用権限に説明を追加し、後回し・拒否後に繰り返し要求する動作を改善。Androidの「連絡先」「不明な操作」という表示は、microGでアカウントを使うための確認です。[詳細と検証](docs/testing/issue-8-permission-ui.md)。
+Keep the **default patch selection** (`Automatic Clone Setup`, `Restore Gemini UI Flags (microG)`, `Bypass Managed Profile Check (900009)`, `Unlock Update-Required Chats`, etc.). Official Clone app, Expert mode, and custom options are unnecessary for standard patching. Do **not** enable the three legacy disabled account experiments. See [docs/setup-en.md](docs/setup-en.md) for input APK variant guidelines.
 
-**v0.3.5:** Google/Geminiの両方に汎用の更新停止を適用すると「Googleアプリを更新」と誤表示される問題と、単体APKでエラー画面が落ちる問題を修正。[ログイン済みPlayストアでの再現・検証](docs/testing/issue-8-play-store.md)。
+> Both the patched **Google app** (`com.google.android.googlequicksearchbox.morphe`), the patched **Gemini launcher** (`com.google.android.apps.bard.morphe`), and **microG** (`app.revanced.android.gms`) must be installed in the same Android user/profile.
 
-## Morpheに追加
+---
 
-[最新リリース](https://github.com/ryuya0124/gemini-microg-patches/releases/latest)から `.mpp` をダウンロードしてSources → Localで追加できます。
+## Highlights in `v0.4.0`
 
-[Morpheにソースを追加](https://morphe.software/add-source?github=ryuya0124/gemini-microg-patches)、またはSources → RemoteにこのリポジトリのURLを入力してください。更新情報はルートの `patches-bundle.json` で配信します。
+- **Google `17.76.14.ve.arm64` & Gemini `1.0.1009090390` Support**
+  - Exact version-verified DEX hooks, including split device-compliance method (`Ldvde;->c()Z`) and `CONST_STRING_JUMBO`-safe package rewrites.
+- **Official Gemini UI & Media Parity under microG (`Restore Gemini UI Flags (microG)`)**
+  - Bundles `MendelFlagOverrides` (`extensions/mendel-flag-overrides.bin`) and hooks the centralized Mendel reader (`Lgbqe;->a`) to restore legitimate UI & server-capability flags that default off without GMS Phenotype sync (does **not** unlock paid plans):
+    - Model picker upsell/lock badges (e.g. locked Carbon on Pro) & thinking level selector
+    - Zero-state Chat / Task mode toggle, `@` connector hint, and top-bar profile avatar
+    - Updated left drawer (top-right search, Images, `... More` → Customize / Videos) and Customize screen (`Discover` / `Connectors` / `Skills`)
+    - Generated GIF & video rendering, playback, sharing, and download capability flags (`45773888` + media-gen flags)
+  - Preserves the NonPinned `ListConversations` fallback in `Laoem;->g` so full conversation history loads without GMS Phenotype experiment tokens.
+- **Generated GIF/Video `FileProvider` Isolation**
+  - Rewrites 14 hardcoded DEX `RobinFileProvider` authority strings (`com.google.android.apps.search.assistant.surfaces.voice.robin.fileprovider`) to match the cloned manifest authority (`com.google.android.googlequicksearchbox.morphe_...`).
+- **Work Profile, Punt Card & Localization Improvements**
+  - Added `Bypass Managed Profile Check (900009)` and `Unlock Update-Required Chats`.
+  - Added null-safety guard in `ProcessNameSanitizePatch` and Korean (`ko`) localization in `MicrogPermissions`.
 
-v0.3.2からは、このソースの**標準選択のまま**パッチしてください。`Automatic Clone Setup` が `.morphe` へのクローン化と権限・Providerの競合回避を行うため、公式Clone appやExpert modeでの手動設定は不要です。Googleはリソース入りのnodpi単体APKが扱いやすく、分割版では適合するresource splitも必要です。対応バリアントは[セットアップ手順](docs/setup-en.md)を参照してください。
+---
 
-## できること
+## Supported App Versions
 
-- Geminiからクローン版Googleアプリを起動
-- microGのアカウント同期・ログインと初回権限要求
-- プロセス名の不一致によるクラッシュとアカウント同期ループの修正
-- 仕事用プロファイルからのWeb転送と利用不可エラー `(19)` の回避
+Exact `versionName` and `versionCode` matching is enforced by `VersionHookRegistry`; unverified versions fail fast instead of silently mispatching. See [docs/versions/README.md](docs/versions/README.md) for generated JSON hook records and SHA-256 hashes.
 
-Googleアプリの特定バージョンを対象にしています。元APKの一致とパッチの適用箇所を検証し、対応しない入力ではビルドを停止します。
+| App | Version Name | Version Code | Definition |
+| --- | --- | --- | --- |
+| Google (AGSA) | `17.76.14.ve.arm64` | `301838050` | [Google_17_76_14.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_76_14.kt) |
+| Gemini | `1.0.1009090390` | `353` | [Gemini_1_0_1009090390.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_1009090390.kt) |
+| Google (AGSA) | `17.72.17.ve.arm64` | `301830519` | [Google_17_72_17.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_72_17.kt) |
+| Google (AGSA) | `17.70.11.ve.arm64` | `301825702` | [Google_17_70_11.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_70_11.kt) |
+| Gemini | `1.0.995038376` | `347` | [Gemini_1_0_995038376.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_995038376.kt) |
+| Google (AGSA) | `17.54.18.ve.arm64` | `301800642` | [Google_17_54_18.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Google_17_54_18.kt) |
+| Gemini | `1.0.958859967` | `332` | [Gemini_1_0_958859967.kt](src/main/kotlin/app/morphe/patches/google/common/versions/Gemini_1_0_958859967.kt) |
 
-## クイックスタート
+---
 
-macOS / Linux、JDK 21、Python 3、Bashを用意します。署名にはAndroid SDK Build Tools `36.0.0`、端末への更新にはplatform-toolsが必要です。
+## Building from Source
+
+Requires macOS / Linux, JDK 21, Python 3, Bash, and Android SDK `platforms;android-36` (plus Build Tools `36.0.0` / `platform-tools` for signing & ADB installation).
 
 ```sh
-git clone https://github.com/ryuya0124/gemini-microg-patches.git
+git clone https://github.com/2u1jun/gemini-microg-patches.git
 cd gemini-microg-patches
 scripts/setup-tools.sh
+scripts/check-repo.sh
+scripts/build-mpp.sh
+scripts/check-hook-profiles.sh
 ```
 
-[inputs/README.md](inputs/README.md)に従って元APKを3つ配置します。
+To patch local APKs directly, place the matching base/split APKs in `inputs/` (see [inputs/README.md](inputs/README.md) and `config/inputs.sha256`), then run:
 
 ```sh
 scripts/check-inputs.sh
 scripts/build-all.sh
-```
-
-これで `build/` に未署名APKが生成され、DEXの分岐と仕事用プロファイルの変更箇所が検証されます。
-
-## 署名とインストール
-
-```sh
 cp .env.example .env
-# .envに署名キーパス、alias、パスワードを設定する
-scripts/create-keystore.sh  # 初回のみ。既存キーがあれば実行不要
+# Configure keystore path, alias, and passwords in .env
+scripts/create-keystore.sh  # First time only
 scripts/sign-apks.sh
-ADB_SERIAL=端末のIP:ポート scripts/install-device.sh
+ADB_SERIAL=<device> scripts/install-device.sh
 ```
 
-既存インストールを更新するときは**同じ署名キー**を使用します。Macの作業環境には既存キーと `.env` を配置済みです。パスワードはローカル専用の `local/SIGNING.md` にあります。新しいキーで既存キーを置き換えないでください。
-
-インストールする3ファイルは `dist/google-login.apk`、`dist/split_config.xxhdpi.apk`、`dist/gemini-login.apk` です。署名検証に成功したものだけを `dist/` に出力し、`SHA256SUMS` を生成します。
-
-インストール先は既定でAndroid user 0です。セキュアフォルダなど別ユーザーへ更新する場合は、`ANDROID_USER=150 ADB_SERIAL=端末のIP:ポート scripts/install-device.sh` のように明示します。
-
-利用するプロファイル内にmicroG (`app.revanced.android.gms`) とアカウントを用意し、Gemini (Morphe)を開いて初回のアカウント権限とmicroG拡張権限を許可します。SamsungではADBからセキュアフォルダ内のActivityを起動できないため、フォルダ内で手動で開きます。
-
-## Googleアプリの依存関係
-
-Geminiランチャーとは別に、**パッチ済みGoogleアプリとmicroGを同じプロファイルにインストール**してください。元の未改造Googleアプリを参照する設計ではありません。`Gemini Standalone Support` はsplit APKなしでインストールできるという意味で、Google本体を不要にする機能ではありません。v0.3.0からGeminiのManifestにもGoogleクローンのパッケージ可視性を明示します。
-
-## バージョン別フック情報
-
-[バージョン別記録](docs/versions/README.md)に、クラス・メソッド・フィールド・探索文字列・APKハッシュ・検証結果をまとめています。パッチ本体とDEX検証コードは同じ定義を参照します。新バージョンは別ファイルで追加し、未登録版への汎用適用は行いません。
-
-## 開発コマンド
-
-| コマンド | 用途 |
+| Command | Purpose |
 | --- | --- |
-| `scripts/setup-tools.sh` | 固定バージョンの依存ツール取得・SHA-256検証 |
-| `scripts/check-repo.sh` | Bash・ShellCheck・管理対象ファイルの検査 |
-| `scripts/compile-patches.sh` | Desktop向け中間JARをコンパイル |
-| `scripts/build-mpp.sh` | JVMクラス・Android DEX・Manifest入りの配布用MPPを生成・検証 |
-| `scripts/check-hook-profiles.sh` | バージョン定義・入力ハッシュ・生成JSONの整合性を検証 |
-| `scripts/build-google.sh` | Google本体のパッチ適用とDEX検証 |
-| `scripts/build-all.sh` | Google・Geminiランチャー・splitを元APKから生成 |
-| `scripts/verify-apks.sh` | Google本体のDEX検証を再実行 |
-| `scripts/sign-apks.sh` | 3つのAPKを同じキーで署名・検証 |
-| `scripts/install-device.sh` | 明示したADB接続先へデータを保持して更新 |
+| `scripts/setup-tools.sh` | Download & SHA-256 verify pinned tools (Morphe Desktop, Kotlinc, R8/D8) |
+| `scripts/check-repo.sh` | Bash syntax, ShellCheck, and repository hygiene checks |
+| `scripts/compile-patches.sh` | Compile runtime DEX extensions (`MicrogPermissions`, `MendelFlagOverrides`) + patches JAR |
+| `scripts/build-mpp.sh` | Build & verify dual JVM/Android `.mpp` bundle (`VerifyMpp.kt` + `list-patches`) |
+| `scripts/check-hook-profiles.sh` | Verify version profiles, `config/inputs.sha256`, and generated JSON records |
+| `scripts/build-all.sh` | Patch Google, Gemini launcher, and density split APKs from `inputs/` |
 
-MPPの生成にはAndroid SDKの `platforms;android-36` も必要です。R8/D8 9.4.17はsetup-tools.shがハッシュ検証して取得します。
-
-Javaは `JAVA`、Kotlinは `KOTLINC`、SDKは `ANDROID_HOME`、署名ツールは `APKSIGNER`、ADBは `ADB` で上書きできます。通常領域を自動起動する場合は `LAUNCH=1 ANDROID_USER=0` を追加します。
+---
 
 ## GitHub Actions
 
-- **CI**: push / PRでスクリプト検査とKotlinコンパイル。配布用MPPとメタデータ・チェックサムをArtifactに保存。
-- **Build APKs (manual)**: 手動実行で元APKを取得し、3つの未署名APKを生成・検証。入力URLのSecrets設定が必要です。
-- **Release patch bundle**: `v*` タグでMPP・ソースメタデータ・チェックサムを含むReleaseを公開。
+- **CI (`.github/workflows/ci.yml`):** Runs `check-repo.sh`, `setup-tools.sh`, `build-mpp.sh`, `check-hook-profiles.sh`, compiles all `scripts/kotlin/*.kt` verifiers, and uploads `build/release/*` artifacts.
+- **Release patch bundle (`.github/workflows/release.yml`):** Triggered on `v*` tags; verifies `patches-bundle.json` and `docs/releases/v*.md`, builds `.mpp`, and publishes `.mpp`, `patches-bundle.json`, and `SHA256SUMS` to GitHub Releases.
 
-**GitHub CI確認済み:** スクリプト検査、パッチと検証ツールのコンパイル、Artifact保存まで成功しました。[実行結果](https://github.com/ryuya0124/gemini-microg-patches/actions/runs/34036990773)
+---
 
-設定手順と通常CIが検証する範囲は [docs/automation.md](docs/automation.md) を参照してください。署名キーはMac内で管理し、ActionsのAPK成果物はローカルで署名します。
+## Credits & Upstream Projects
 
-## ディレクトリ
+- Built upon [ryuya0124/gemini-microg-patches](https://github.com/ryuya0124/gemini-microg-patches) (core microG login, runtime permissions, clone isolation, and verification architecture).
+- Includes Work Profile managed-profile check bypass & update-required chat unlock adapted from [Johannes7k75/gemini-work-profile-patches](https://github.com/Johannes7k75/gemini-work-profile-patches) (GPLv3).
+- Powered by [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop), [Morphe patches](https://github.com/MorpheApp/morphe-patches), and [microG](https://github.com/microg/GmsCore).
 
-```text
-src/main/kotlin/  パッチ本体
-scripts/         ビルド・検証・署名・インストール
-config/          ツールの固定バージョンと元APKのハッシュ
-docs/            設計・自動化・トラブルシューティング
-analysis/legacy/ 過去の調査用Kotlinスクリプト
-inputs/          元APK（Git対象外）
-tools/           ダウンロードした依存ツール（Git対象外）
-build/           再生成できる中間成果物（Git対象外）
-dist/            署名・検証済み成果物（Git対象外）
-local/           署名キー・個人用メモ・旧作業資料（Git対象外）
-```
-
-次の作業者は [HANDOFF.md](HANDOFF.md) から確認してください。技術的な修正理由は [docs/architecture.md](docs/architecture.md)、既知の制約は [docs/troubleshooting.md](docs/troubleshooting.md) にまとめています。
-
-## 利用しているプロジェクト
-
-[Morphe Desktop](https://github.com/MorpheApp/morphe-desktop)、[Morphe patches](https://github.com/MorpheApp/morphe-patches)、[microG](https://github.com/microg/GmsCore)を利用しています。このリポジトリにはGoogleの元APK、署名キー、実機の生ログを含めません。
-
-更新時の探索方法・症状別の手掛かり・失敗例は [フック解析ガイド](docs/hook-analysis.md) を参照してください。`scripts/inspect-hooks.sh` で未知版のDEXも読み取り専用で検索できます。
-
-新版の解析には [DexKit探索ツール](analysis/dexkit/README.md) を利用できます。`scripts/setup-dexkit.sh` の後、`scripts/discover-hooks.sh APK` で候補を抽出し、同じ入力の再探索はキャッシュで省略します。
-
-クローンの出力検証には `scripts/verify-clone-contract.sh 元APK 生成APK` を使用できます。標準ビルド・署名・インストールの各段階でも実行します。Manager自体にこのCLI検証が組み込まれるわけではありません。
+This repository does **not** include original Google/Gemini APKs, signing keystores, or personal logs.

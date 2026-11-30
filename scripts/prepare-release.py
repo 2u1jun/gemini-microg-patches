@@ -9,10 +9,10 @@ if len(sys.argv) != 2 or not re.fullmatch(r'\d+\.\d+\.\d+', sys.argv[1]):
     raise SystemExit('Usage: python3 scripts/prepare-release.py 0.1.0')
 version = sys.argv[1]
 root = Path(__file__).resolve().parents[1]
-repo = 'https://github.com/ryuya0124/gemini-microg-patches'
+repo = 'https://github.com/2u1jun/gemini-microg-patches'
 metadata = {
     'created_at': datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0).isoformat(),
-    'description': 'Gemini login and Samsung Secure Folder support with microG',
+    'description': 'Gemini microG, Work Profile, and latest UI/media patches for Google 17.76+',
     'download_url': f'{repo}/releases/download/v{version}/gemini-microg-patches-{version}.mpp',
     'page_url': f'{repo}/releases/tag/v{version}',
     'version': version,

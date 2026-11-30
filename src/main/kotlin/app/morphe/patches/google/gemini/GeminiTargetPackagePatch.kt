@@ -7,9 +7,12 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 /** PackageManager must be allowed to see the same clone targeted by the DEX patch. */
 private val geminiPackageVisibilityPatch = app.morphe.patcher.patch.resourcePatch {
@@ -73,12 +76,13 @@ val geminiTargetPackagePatch = bytecodePatch(
                         val ref = (ins as ReferenceInstruction).reference
                         if (ref is StringReference && ref.string == targetPackage) {
                             val reg = (ins as OneRegisterInstruction).registerA
-                            method.replaceInstruction(
-                                idx,
-                                """
-                                    const-string v$reg, "$replacementPackage"
-                                """
-                            )
+                            val newRef = ImmutableStringReference(replacementPackage)
+                            val newIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
+                                BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, reg, newRef)
+                            } else {
+                                BuilderInstruction21c(Opcode.CONST_STRING, reg, newRef)
+                            }
+                            method.replaceInstruction(idx, newIns)
                             totalReplacements++
                         }
                     }

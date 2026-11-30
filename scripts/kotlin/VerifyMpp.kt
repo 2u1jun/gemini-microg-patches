@@ -27,6 +27,11 @@ fun main(args: Array<String>) {
         }
         check("Lapp/geminipatch/extension/MicrogPermissions;" in runtimeTypes)
         check("Lapp/geminipatch/extension/MicrogPermissions\$PermissionDialog;" in runtimeTypes)
-        println("MPP verified: manifest and all ${jvmTypes.size} JVM classes present in Android DEX")
+        val flagsExtension = checkNotNull(jar.getJarEntry("extensions/mendel-flag-overrides.bin")) { "Missing Mendel flag overrides runtime extension" }
+        val flagsTypes = jar.getInputStream(flagsExtension).buffered().use {
+            DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it).classes.map { clazz -> clazz.type }.toSet()
+        }
+        check("Lapp/geminipatch/extension/MendelFlagOverrides;" in flagsTypes)
+        println("MPP verified: manifest, both runtime extensions, and all ${jvmTypes.size} JVM classes present in Android DEX")
     }
 }
