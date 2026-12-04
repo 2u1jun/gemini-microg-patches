@@ -17,7 +17,8 @@ val google177614 = AppVersionProfile(
     validation = listOf(
         "2026-11-22: extracted installed original APK (17.76.14.ve.arm64 / 301838050); full DEX inspection completed",
         "2026-11-30: live-verified v0.4.0 on Android User 0 with microG (login, model picker upsell lock, thinking level, Chat/Task toggle, left drawer + Customize/Skills, conversation history fallback, and generated GIF/video rendering & RobinFileProvider isolation)",
-        "2026-12-04: live-verified v0.4.1 on Android User 0 with microG (Task-mode / Remy Agent thread list persistence across cold restart via ListRemyGoals merge)"
+        "2026-12-04: live-verified v0.4.1 on Android User 0 with microG (Task-mode / Remy Agent thread list persistence across cold restart via ListRemyGoals merge)",
+        "2026-12-04: live-verified v0.4.2 on Android User 0 with microG (chat send fix with Location permission granted via LocationFallback / GMS_LOCATION_FALLBACK on Ldiur;)"
     ),
     hooks = mapOf(
         HookId.DEVICE_COMPLIANCE_FEATURE to TargetSpec(
@@ -191,6 +192,25 @@ val google177614 = AppVersionProfile(
             anchorStrings = listOf("Unable to obtain package certificate history."),
             methodSignatures = listOf("b(Ljava/lang/String;)Z", "c(I)Z", "d(Landroid/content/pm/PackageInfo;Z)Z"),
             expectedMatches = 3
+        ),
+        HookId.GMS_LOCATION_FALLBACK to TargetSpec(
+            className = "Ldiur;",
+            anchorStrings = listOf("LocationServices.API"),
+            methodSignatures = listOf(
+                "a()Ldjyf;",
+                "b(Lcom/google/android/gms/location/LastLocationRequest;)Ldjyf;",
+                "c(Landroid/app/PendingIntent;)Ldjyf;",
+                "d(Lcom/google/android/gms/location/LocationRequest;Landroid/app/PendingIntent;)Ldjyf;",
+                "e(Lcom/google/android/gms/location/CurrentLocationRequest;)Ldjyf;"
+            ),
+            values = mapOf(
+                "googleApiClass" to "Ldhsz;",
+                "contextField" to "w",
+                "taskImplClass" to "Ldjyf;",
+                "taskSetResultMethod" to "u"
+            ),
+            expectedMatches = 5,
+            description = "Short-circuit GMS FusedLocationProviderClient (Ldiur;) using Android native LocationManager.getLastKnownLocation (or null) for reads and completed null Task for updates so LocationServices.API (API_UNAVAILABLE under microG RE) never breaks Gemini message sending when Location permission is granted."
         ),
         HookId.GMS_CORE_REDIRECT to TargetSpec(
             anchorStrings = listOf("com.google.android.gms"),

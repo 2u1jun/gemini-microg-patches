@@ -33,6 +33,11 @@ fun main(args: Array<String>) {
         }
         check("Lapp/geminipatch/extension/MendelFlagOverrides;" in flagsTypes)
         check("Lapp/geminipatch/extension/AgentTasksMerger;" in flagsTypes)
-        println("MPP verified: manifest, both runtime extensions, and all ${jvmTypes.size} JVM classes present in Android DEX")
+        val locationExtension = checkNotNull(jar.getJarEntry("extensions/location-fallback.bin")) { "Missing LocationFallback runtime extension" }
+        val locationTypes = jar.getInputStream(locationExtension).buffered().use {
+            DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it).classes.map { clazz -> clazz.type }.toSet()
+        }
+        check("Lapp/geminipatch/extension/LocationFallback;" in locationTypes)
+        println("MPP verified: manifest, all three runtime extensions, and all ${jvmTypes.size} JVM classes present in Android DEX")
     }
 }
