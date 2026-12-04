@@ -32,6 +32,7 @@ fun main(args: Array<String>) {
             DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it).classes.map { clazz -> clazz.type }.toSet()
         }
         check("Lapp/geminipatch/extension/MendelFlagOverrides;" in flagsTypes)
+        check("Lapp/geminipatch/extension/AgentTasksMerger;" in flagsTypes)
         println("MPP verified: manifest, both runtime extensions, and all ${jvmTypes.size} JVM classes present in Android DEX")
     }
 }
